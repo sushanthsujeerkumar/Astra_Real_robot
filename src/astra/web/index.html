@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Astra — University Guide Robot</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="light">
+<div class="bg-blobs"><span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span></div>
+
+<!-- ════════ WELCOME ════════ -->
+<section id="screen-welcome" class="screen">
+  <div class="center-col">
+    <div class="orb">
+      <div class="orb-ring r1"></div><div class="orb-ring r2"></div><div class="orb-ring r3"></div>
+      <div class="orb-core">A</div>
+    </div>
+    <h1 class="hello fade-up d1">Hello!</h1>
+    <h2 class="fade-up d2">I'm <span class="grad-text">Astra</span></h2>
+    <p class="subtitle fade-up d3">Your university guide robot.<br>Let's get me set up — it only takes a few minutes.</p>
+    <button class="btn-primary fade-up d4" id="btn-start">Get Started</button>
+  </div>
+</section>
+
+<!-- ════════ ADMIN PIN ════════ -->
+<section id="screen-pin" class="screen hidden">
+  <div class="center-col">
+    <div class="step-icon">🔐</div>
+    <h2 id="pin-title">Create an Admin PIN</h2>
+    <p class="subtitle" id="pin-sub">This protects my settings. 4–6 digits.</p>
+    <div class="pin-dots" id="pin-dots"></div>
+    <div class="pin-pad glass" id="pin-pad"></div>
+    <p class="pin-error" id="pin-error"></p>
+  </div>
+</section>
+
+<!-- ════════ MAPPING ════════ -->
+<section id="screen-mapping" class="screen hidden">
+  <header class="step-header glass-bar">
+    <div>
+      <h2>🗺️ <span id="mapping-title">Show me the university</span></h2>
+      <p class="subtitle">Drive me around every corridor and room until the map looks complete.</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn-secondary hidden" id="btn-cancel-wizard">Cancel</button>
+      <button class="btn-primary small" id="btn-finish-mapping">Finish Mapping</button>
+    </div>
+  </header>
+  <div class="map-stage glass">
+    <canvas id="map-canvas-mapping" class="map-canvas"></canvas>
+    <div class="dpad" data-dpad="mapping"></div>
+    <div class="hint-chip">🎮 Joystick: hold L2 + left stick (R2 = fast) &nbsp;·&nbsp; ⌨️ W A S D also works</div>
+  </div>
+</section>
+
+<!-- ════════ CLASSROOMS ════════ -->
+<section id="screen-classrooms" class="screen hidden">
+  <header class="step-header glass-bar">
+    <div>
+      <h2>🏫 Teach me the classrooms</h2>
+      <p class="subtitle">Drive me to each classroom door, then save it with its name.</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn-secondary" id="btn-save-classroom">＋ Save Classroom</button>
+      <button class="btn-primary small" id="btn-finish-classrooms">Continue →</button>
+    </div>
+  </header>
+  <div class="map-stage glass">
+    <canvas id="map-canvas-classrooms" class="map-canvas"></canvas>
+    <div class="dpad" data-dpad="classrooms"></div>
+    <div class="chips" id="classroom-chips"></div>
+  </div>
+</section>
+
+<!-- ════════ CHARGING DOCKS ════════ -->
+<section id="screen-docks" class="screen hidden">
+  <header class="step-header glass-bar">
+    <div>
+      <h2>🔋 Where do I charge?</h2>
+      <p class="subtitle">Drive me onto each charging dock and save it. I'll return here when my battery is low.</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn-secondary" id="btn-save-dock">＋ Save Charging Point</button>
+      <button class="btn-primary small" id="btn-finish-setup">Finish Setup ✓</button>
+    </div>
+  </header>
+  <div class="map-stage glass">
+    <canvas id="map-canvas-docks" class="map-canvas"></canvas>
+    <div class="dpad" data-dpad="docks"></div>
+    <div class="chips" id="dock-chips"></div>
+  </div>
+</section>
+
+<!-- ════════ DONE ════════ -->
+<section id="screen-done" class="screen hidden">
+  <div class="center-col">
+    <div class="check-circle"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M14 27l8 8 16-17"/></svg></div>
+    <h1 class="fade-up d1">Setup complete!</h1>
+    <h2 class="fade-up d2"><span class="grad-text">Astra is ready</span> 🎉</h2>
+    <p class="subtitle fade-up d3">I know the map, the classrooms and where to charge.</p>
+    <button class="btn-primary fade-up d4" id="btn-go-dashboard">Start Guiding</button>
+  </div>
+  <canvas id="confetti-done" class="confetti"></canvas>
+</section>
+
+<!-- ════════ DASHBOARD ════════ -->
+<section id="screen-dashboard" class="screen hidden">
+  <header class="dash-header glass-bar">
+    <div class="dash-brand"><div class="orb mini"><div class="orb-core">A</div></div><span>Astra</span></div>
+    <div class="status-pill" id="status-pill">Idle</div>
+    <div class="dash-right">
+      <button class="icon-btn" id="btn-whereami" title="Where am I?">🗺️</button>
+      <div class="battery" id="battery-widget">
+        <svg viewBox="0 0 36 36" class="battery-ring">
+          <circle class="bg" cx="18" cy="18" r="15.9"/>
+          <circle class="fg" id="battery-arc" cx="18" cy="18" r="15.9"/>
+        </svg>
+        <span id="battery-text">--%</span>
+      </div>
+      <button class="icon-btn" id="btn-settings" title="Settings">⚙️</button>
+    </div>
+  </header>
+
+  <div class="nav-banner glass hidden" id="nav-banner">
+    <span id="nav-banner-text">Returning to charger…</span>
+    <button class="btn-danger small" id="btn-cancel-nav">Stop</button>
+  </div>
+
+  <main class="chat" id="chat-log"></main>
+
+  <footer class="chat-input-bar">
+    <div class="quick-chips" id="quick-chips"></div>
+    <div class="chat-row glass-bar">
+      <input id="chat-input" type="text" placeholder="Ask me anything… e.g. “Take me to 102”" autocomplete="off">
+      <button class="btn-send" id="btn-send">➤</button>
+    </div>
+  </footer>
+</section>
+
+<!-- ════════ TRIP (Uber-style navigation) ════════ -->
+<section id="screen-trip" class="screen hidden">
+  <div class="trip-map">
+    <canvas id="map-canvas-trip" class="map-canvas"></canvas>
+  </div>
+  <div class="trip-card glass-strong">
+    <div class="trip-pulse"></div>
+    <div class="trip-info">
+      <p class="trip-label" id="trip-label">GUIDING YOU TO</p>
+      <h1 class="trip-dest" id="trip-dest">102</h1>
+      <div class="trip-stats">
+        <div class="trip-stat"><span class="trip-stat-val" id="trip-dist">--</span><span class="trip-stat-key">distance</span></div>
+        <div class="trip-stat-divider"></div>
+        <div class="trip-stat"><span class="trip-stat-val" id="trip-eta">--</span><span class="trip-stat-key">arrival</span></div>
+        <div class="trip-stat-divider"></div>
+        <div class="trip-stat"><span class="trip-stat-val" id="trip-pct">0%</span><span class="trip-stat-key">progress</span></div>
+      </div>
+      <div class="trip-progress"><div class="trip-progress-fill" id="trip-progress-fill"></div></div>
+      <p class="subtitle" id="trip-hint">Please follow me — I know the way! 🤖</p>
+    </div>
+  </div>
+  <button class="estop-btn" id="btn-estop-trip">⬛ EMERGENCY STOP</button>
+</section>
+
+<!-- ════════ ARRIVED ════════ -->
+<section id="screen-arrived" class="screen hidden">
+  <div class="center-col">
+    <div class="check-circle"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M14 27l8 8 16-17"/></svg></div>
+    <h1 class="fade-up d1">You've arrived!</h1>
+    <h2 class="fade-up d2"><span class="grad-text" id="arrived-dest">102</span> 🎉</h2>
+    <p class="subtitle fade-up d3">Have a great class!</p>
+    <button class="btn-primary fade-up d4" id="btn-arrived-done">Done</button>
+  </div>
+  <canvas id="confetti-arrived" class="confetti"></canvas>
+</section>
+
+<!-- ════════ ATTRACT (idle) ════════ -->
+<section id="screen-attract" class="screen hidden">
+  <div class="center-col">
+    <div class="orb">
+      <div class="orb-ring r1"></div><div class="orb-ring r2"></div><div class="orb-ring r3"></div>
+      <div class="orb-core">A</div>
+    </div>
+    <h1>Hi! <span class="wave">👋</span></h1>
+    <h2>I'm <span class="grad-text">Astra</span>, your guide robot</h2>
+    <div class="attract-bubbles">
+      <span class="chip">“Take me to room 102”</span>
+      <span class="chip">“Where is the library?”</span>
+      <span class="chip">“I'm lost, help me!”</span>
+    </div>
+    <p class="attract-tap">Tap anywhere to start chatting</p>
+  </div>
+</section>
+
+<!-- ════════ WHERE AM I OVERLAY ════════ -->
+<div id="whereami-overlay" class="whereami-overlay hidden">
+  <div class="whereami-card glass-strong">
+    <div class="whereami-head">
+      <h2>📍 You are here</h2>
+      <button class="btn-secondary small" id="btn-close-whereami">✕ Close</button>
+    </div>
+    <div class="map-wrap"><canvas id="map-canvas-whereami" class="map-canvas"></canvas></div>
+    <div class="legend">
+      <span><i style="background:#30b5ff"></i> Astra (you're with me!)</span>
+      <span><i style="background:#ff9f0a"></i> Classrooms</span>
+      <span><i style="background:#30d158"></i> Charging docks</span>
+    </div>
+  </div>
+</div>
+
+<!-- ════════ E-STOP OVERLAY ════════ -->
+<div id="estop-overlay" class="estop-overlay hidden">
+  <div class="estop-card glass-strong">
+    <div class="estop-icon">✋</div>
+    <h1>STOPPED</h1>
+    <p class="subtitle">Emergency stop is engaged.<br>The robot will not move until released.</p>
+    <div class="estop-actions">
+      <button class="btn-primary" id="btn-estop-resume">Resume Trip</button>
+      <button class="btn-secondary" id="btn-estop-end">Release &amp; End Trip</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════ SETTINGS ════════ -->
+<section id="screen-settings" class="screen hidden">
+  <header class="step-header glass-bar">
+    <h2>⚙️ Settings</h2>
+    <button class="btn-secondary" id="btn-close-settings">✕ Close</button>
+  </header>
+
+  <div id="settings-gate" class="center-col">
+    <div class="step-icon">🔐</div>
+    <h2>Admin PIN</h2>
+    <div class="pin-dots" id="settings-pin-dots"></div>
+    <div class="pin-pad glass" id="settings-pin-pad"></div>
+    <p class="pin-error" id="settings-pin-error"></p>
+  </div>
+
+  <div id="settings-panels" class="settings-panels hidden">
+    <div class="panel glass">
+      <div class="panel-head">
+        <h3>🗺️ Maps</h3>
+        <button class="btn-secondary small" id="btn-add-map">＋ Add new map</button>
+      </div>
+      <ul class="loc-list" id="settings-maps"></ul>
+      <p class="muted">Each map keeps its own classrooms and charging points. The active map is the one I navigate with.</p>
+    </div>
+    <div class="panel glass">
+      <h3>🏫 Classrooms <span class="muted" id="loc-map-name"></span></h3>
+      <ul class="loc-list" id="settings-classrooms"></ul>
+    </div>
+    <div class="panel glass">
+      <h3>🔋 Charging points</h3>
+      <ul class="loc-list" id="settings-docks"></ul>
+    </div>
+    <div class="panel glass">
+      <h3>📍 Robot position</h3>
+      <p class="muted">If the robot looks lost (wrong place on the map, bumping into things), fix it here. Setting the position by tapping the map is the most reliable; auto re-localize works best near distinctive areas.</p>
+      <div class="row">
+        <button class="btn-secondary" id="btn-set-pose">👆 Set position on map</button>
+        <button class="btn-secondary" id="btn-relocalize">🔄 Auto re-localize</button>
+      </div>
+    </div>
+    <div class="panel glass">
+      <h3>🔧 Battery (simulation)</h3>
+      <div class="row">
+        <input type="range" id="battery-slider" min="0" max="100" value="100">
+        <span id="battery-slider-val">100%</span>
+        <button class="btn-secondary" id="btn-apply-battery">Apply</button>
+      </div>
+      <p class="muted">Set below 20% to test auto-docking.</p>
+    </div>
+    <div class="panel glass">
+      <h3>🔠 Chat text size</h3>
+      <div class="font-size-row" id="font-size-row">
+        <button data-size="">A</button>
+        <button data-size="font-large">A+</button>
+        <button data-size="font-xl">A++</button>
+      </div>
+    </div>
+    <div class="panel glass">
+      <h3>🔐 Change PIN</h3>
+      <div class="row">
+        <input type="password" id="new-pin" placeholder="New 4–6 digit PIN" maxlength="6" inputmode="numeric">
+        <button class="btn-secondary" id="btn-change-pin">Change</button>
+      </div>
+    </div>
+    <div class="panel glass danger">
+      <h3>⚠️ Factory Reset</h3>
+      <p class="muted">Deletes EVERYTHING — all maps, classrooms, charging points, the admin PIN and my chat memory — and restarts setup from the welcome screen.</p>
+      <button class="btn-danger" id="btn-reset">Factory Reset</button>
+    </div>
+  </div>
+</section>
+
+<!-- ════════ MODAL ════════ -->
+<div class="modal-backdrop hidden" id="modal">
+  <div class="modal-card glass-strong">
+    <h3 id="modal-title">Name this classroom</h3>
+    <input id="modal-input" type="text" placeholder="e.g. 102" autocomplete="off">
+    <div class="modal-actions">
+      <button class="btn-secondary" id="modal-cancel">Cancel</button>
+      <button class="btn-primary" id="modal-ok">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast glass-strong" id="toast"></div>
+
+<script src="/js/ws.js"></script>
+<script src="/js/map_view.js"></script>
+<script src="/js/teleop.js"></script>
+<script src="/js/setup.js"></script>
+<script src="/js/trip.js"></script>
+<script src="/js/dashboard.js"></script>
+<script src="/js/settings.js"></script>
+<script src="/js/app.js"></script>
+</body>
+</html>
